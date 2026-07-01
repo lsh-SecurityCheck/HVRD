@@ -1,0 +1,38 @@
+.\"# Copyright (C) 2024, 2025, Hitachi, Ltd. P-9W16-1511
+
+.TH HVRREPORT 8 "%%MONTH_YEAR%%" "" "Hitachi Volume Replication Driver for Linuxのマニュアル"
+
+.SH 名前
+hvrreport \- Hitachi Volume Replication Driver for Linuxの障害解析情報を一括して採取する
+
+.SH 書式
+.B hvrreport
+[\-d \fIdirectory\fP]
+
+.SH 説明
+hvrreportは、Hitachi Volume Replication Driver for Linuxの障害解析情報を一括して採取するコマンドである。本コマンドは、\-dオプションで指定したディレクトリもしくは/opt/hitachi/drivers/hvrd/tmpにhvrreportディレクトリを作成する。そして、Hitachi Volume Replication Driver for Linuxとシステムの情報を採取し、作成したhvrreportディレクトリにhvrreport.tar.gzとして格納する。本コマンド実行時に、既にhvrreportディレクトリが存在していた場合には、情報を採取せずに終了する。
+.br
+本コマンドは一部の情報の採取に失敗した場合でも、他の情報を採取する。
+
+本コマンドは障害解析情報を採取するホストごとに実行すること。
+.br
+本コマンドはrootで実行すること。
+
+.SH オプション
+.IP "\-d \fIdirectory\fP"
+情報を採取するディレクトリ(\fIdirectory\fP)を指定する。
+
+.SH 返り値
+.TP
+0
+成功
+.TP
+1
+失敗
+
+.SH ファイル
+/opt/hitachi/drivers/hvrd/tmp/hvrreport/hvrreport.tar.gz
+
+.SH 著者
+(株)日立製作所
+

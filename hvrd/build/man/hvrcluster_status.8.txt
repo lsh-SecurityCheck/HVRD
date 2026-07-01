@@ -1,0 +1,85 @@
+.\"# Copyright (C) 2024, 2025, Hitachi, Ltd. P-9W16-1511
+
+.TH HVRCLUSTER_STATUS 8 "%%MONTH_YEAR%%" "" "Hitachi Volume Replication Driver for Linuxのマニュアル"
+
+.SH 名前
+hvrcluster \-o status \- HVRクラスタと各ホストの状態を表示する
+
+.SH 書式
+.B hvrcluster
+\-o status [\-H]
+
+.SH 説明
+statusオペレーションは、HVRクラスタと各ホストの状態を表示するオペレーションである。
+.br
+ホスト設定定義ファイルの内容に従い、HVRクラスタを構成するホスト間で通信して、HVRクラスタの状態と各ホストの状態を取得し表示する。本オペレーションはHVRクラスタが成立していなくても実行できる。
+.br
+\-Hオプションを指定した場合は、情報にヘッダをつけて表示する。
+
+本オペレーションを実行するホストには、ホスト設定定義ファイルが存在しなければならない。
+.br
+本オペレーションはrootで実行すること。
+
+本オペレーションでは、以下の項目を表示する。
+.IP "cluster_status"
+HVRクラスタの状態を表示する。
+.RS 4
+.IP "Stop"
+HVRクラスタを開始していない状態(初期状態)
+.IP "Connecting"
+HVRクラスタ成立のため通信を開始中の状態
+.IP "Ready"
+HVRクラスタが正常に成立をした状態
+.IP "Ready(E)"
+HVRクラスタが成立をしているが、一部の通信経路にエラーを発見している状態
+.IP "Error"
+障害や定義誤り等でHVRクラスタが成立していない状態
+.RE
+.IP "host_from"
+通信元のホスト名を表示する。
+.IP "host_to"
+通信先のホスト名を表示する。
+.IP "connection"
+host_fromのホストからhost_toのホストへの接続状態を表示する。
+.RS 4
+.IP "Disconnected"
+通信を開始していない状態(初期状態)
+.IP "Connecting"
+通信を確立中の状態
+.IP "Ready"
+正常に通信が確立した状態
+.IP "Error"
+通信障害により通信を確立できていない状態
+.RE
+
+.SH オプション
+.IP \-H
+ヘッダをつけて表示する場合に指定する。
+
+.SH 返り値
+.TP
+0
+成功
+.TP
+1
+失敗
+
+.SH 使用例
+HVRクラスタの状態をヘッダ付きで表示するとき。
+.br
+# hvrcluster \-o status \-H
+.br
+cluster_status  host_from  host_to  connection
+.br
+Ready
+.br
+                ec2\-1      ec2\-2    Ready
+.br
+                ec2\-2      ec2\-1    Ready
+
+.SH 関連項目
+.BR hvrcluster (8)
+
+.SH 著者
+(株)日立製作所
+

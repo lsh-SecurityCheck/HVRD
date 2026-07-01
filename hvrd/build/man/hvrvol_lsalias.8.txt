@@ -1,0 +1,70 @@
+.\"# Copyright (C) 2024, 2025, Hitachi, Ltd. P-9W16-1511
+
+.TH HVRVOL_LSALIAS 8 "%%MONTH_YEAR%%" "" "Hitachi Volume Replication Driver for Linuxのマニュアル"
+
+.SH 名前
+hvrvol \-o lsalias \- ボリュームとエイリアスの定義を表示する。
+
+.SH 書式
+.B hvrvol
+\-o {lsalias | ls} [\-H]
+
+.SH 説明
+lsaliasオペレーションは、HVRクラスタ内でのボリュームとエイリアスの定義を表示するオペレーションである。
+.br
+設定されたエイリアスと、エイリアスが設定されたボリュームの識別情報をすべて表示する。
+.br
+\-Hオプションを指定した場合は、情報にヘッダをつけて表示する。
+
+本オペレーション実行時、HVRクラスタの状態はReadyでなければならない。
+.br
+本オペレーションはrootで実行すること。
+.br
+
+本オペレーションでは、以下の項目を表示する。
+.IP "model"
+装置種別を示す文字列を表示する。
+.IP "volume_id"
+ボリュームIDを表示する。
+.IP "partition"
+レプリケーションするパーティションのパーティション番号を表示する。EBS全体の場合は"-"を表示する。
+.IP "alias"
+ボリュームに設定されているエイリアスを表示する。
+.RE
+
+.SH オプション
+.IP \-H
+ヘッダをつけて表示する場合に指定する。
+
+.SH 返り値
+.TP
+0
+成功
+.TP
+1
+失敗
+
+.SH 使用例
+ボリュームの識別情報と設定済のエイリアスをヘッダ付きで表示するとき。
+.br
+# hvrvol \-o lsalias \-H
+.br
+# model                     volume_id             partition  alias
+.br
+Amazon_Elastic_Block_Store  vol0123456789abcdef0  2          db0001a2p
+.br
+Amazon_Elastic_Block_Store  vol0123456789abcdef0  3          db0001a3p
+.br
+Amazon_Elastic_Block_Store  vol0023456789abcdef1  \-          db0002a
+.br
+ボリュームIDが「vol0123456789abcdef0」のパーティション番号が「2」のボリュームにはエイリアスdb0001a2p、ボリュームIDが「vol0123456789abcdef0」のパーティション番号が「3」のボリュームにはエイリアスdb0001a3p、ボリュームIDが「vol0023456789abcdef1」のパーティション番号が「\-」(EBS全体)のボリュームにはエイリアスdb0002aが設定されていることを示している。
+
+.SH ファイル
+/etc/hvrvol.conf
+
+.SH 関連項目
+.BR hvrvol (8)
+
+.SH 著者
+(株)日立製作所
+

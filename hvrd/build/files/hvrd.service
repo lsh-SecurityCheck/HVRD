@@ -1,0 +1,18 @@
+# Copyright (C) 2024, 2025, Hitachi, Ltd. P-9W16-1511
+
+
+[Unit]
+Description=Hitachi Volume Replication Driver Service
+After=network-online.target hraslog.service
+Before=HABooster.service
+Wants=network-online.target
+
+
+[Service]
+Type=oneshot
+ExecStart=/opt/hitachi/drivers/hvrd/etc/hvrd.sh start
+
+
+[Install]
+WantedBy=multi-user.target
+RequiredBy=HABooster.service

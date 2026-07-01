@@ -1,0 +1,28 @@
+$ Copyright (C) 2024, 2025, Hitachi, Ltd. P-9W16-1511
+$ Hitachi Confidential
+/***********************************************************/
+/* 新規にメッセージを追加する場合、メッセージID順に        */
+/* 追加するのではなく、必ず一番最後に追加すること。        */
+/* (コマンドとメッセージカタログのバージョンが異なる場合の */
+/*  出力メッセージ不正を防ぐため)                          */
+/***********************************************************/
+$set "REPLI" "1"
+ESYNTAX		"KALVXXXX-E hvrrepli: 構文エラーです。\n"
+
+$set "CLUSTER" "2"
+ESYNTAX		"KALVXXXX-E hvrcluster: 構文エラーです。\n"
+
+$set "LSDEV" "3"
+ESYNTAX		"KALVXXXX-E hvrlsdev: 構文エラーです。\n"
+
+$set "VOL" "4"
+ESYNTAX		"KALVXXXX-E hvrvol: 構文エラーです。\n"
+
+$set "DEVCTL" "5"
+ESYNTAX		"KALVXXXX-E hvrdevctl: 構文エラーです。\n"
+
+$set "DEVNAME" "10"
+ESYNTAX		"KALVXXXX-E hsddevname: 構文エラーです。\n"
+
+$set "COMMON" "20"
+ESYNTAX		"KALVXXXX-E xxxx: 構文エラーです。\n"

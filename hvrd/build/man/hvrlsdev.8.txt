@@ -1,0 +1,52 @@
+.\"# Copyright (C) 2024, 2025, Hitachi, Ltd. P-9W16-1511
+
+.TH HVRLSDEV 8 "%%MONTH_YEAR%%" "" "Hitachi Volume Replication Driver for Linuxのマニュアル"
+
+.SH 名前
+hvrlsdev \- ホストに接続されているすべてのEBSの識別情報を表示する
+
+.SH 書式
+.B hvrlsdev
+
+.SH 説明
+hvrlsdevコマンドは、ホストに接続されているすべてのEBSの識別情報を表示するコマンドである。
+.br
+ボリュームエイリアス定義ファイルの作成に必要なmodel, volume_id, partition, aliasをヘッダとして表示する。
+.br
+本オペレーションはrootで実行すること。
+
+本オペレーションでは、以下の項目を表示する。
+.IP "model"
+装置種別を示す文字列を表示する。
+.IP "volume_id"
+ボリュームIDを表示する。
+.IP "partition"
+ヘッダのみで値は表示しない。
+.IP "alias"
+ヘッダのみで値は表示しない。
+
+.SH オプション
+無し
+
+.SH 返り値
+.TP
+0
+成功
+.TP
+1
+失敗
+
+.SH 使用例
+ホストに接続されているすべてのデバイス(EBS)の識別情報を表示するとき。
+.br
+# hvrlsdev
+.br
+# model                     volume_id             partition  alias
+.br
+Amazon_Elastic_Block_Store  vol01234567890abcdef  
+.br
+Amazon_Elastic_Block_Store  vol11234567890abcdef  
+
+.SH 著者
+(株)日立製作所
+

@@ -1,0 +1,52 @@
+.\"# Copyright (C) 2024, 2025, Hitachi, Ltd. P-9W16-1511
+
+.TH HVRCLUSTER_DEACTIVATE 8 "%%MONTH_YEAR%%" "" "Hitachi Volume Replication Driver for Linuxのマニュアル"
+
+.SH 名前
+hvrcluster \-o deactivate \- HVRクラスタを非活性化する
+
+.SH 書式
+.B hvrcluster
+\-o deactivate
+
+.SH 説明
+deactivateオペレーションは、本オペレーションを実行したホストをHVRクラスタから切断して非活性化するオペレーションである。実行したホストとHVRクラスタの接続を停止した後に成功を応答する。オペレーションが成功した場合、実行したホスト上でのHVRクラスタの状態(cluster_status)はStop状態となる。
+.br
+本オペレーションを実行したホストにオンライン状態のレプリケーション用擬似デバイスがある場合は、本オペレーションは失敗する。
+.br
+ホスト定義設定ファイルで定義した「cluster_deactivate_timeoutパラメータ」のタイムアウト時間を超過した場合は、本オペレーションは失敗する。
+
+HVRクラスタはサービス停止時に非活性化されるため、本オペレーションは通常実行しない。障害時に要因に応じて実行することがある。
+.br
+本オペレーションを実行するホストには、ホスト設定定義ファイルが存在しなければならない。
+.br
+本オペレーションはrootで実行すること。
+
+.SH オプション
+無し
+
+.SH 返り値
+.TP
+0
+成功(クラスタからの切断が完了した)
+.TP
+1
+失敗(実行をしたホストにonline状態のレプリケーション用擬似デバイスがある)
+.TP
+2
+失敗(クラスタからの切断がタイムアウトした)
+
+.SH 使用例
+ホストをHVRクラスタから切断し、非活性化するとき
+.br
+# hvrcluster \-o deactivate
+
+.SH ファイル
+/etc/hvrhosts.conf
+
+.SH 関連項目
+.BR hvrcluster (8)
+
+.SH 著者
+(株)日立製作所
+

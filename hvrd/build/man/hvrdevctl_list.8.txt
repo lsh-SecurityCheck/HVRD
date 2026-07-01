@@ -1,0 +1,69 @@
+.\"# Copyright (C) 2024, 2025, Hitachi, Ltd. P-9W16-1511
+
+.TH HVRDEVCTL_LIST 8 "%%MONTH_YEAR%%" "" "Hitachi Volume Replication Driver for Linuxのマニュアル"
+
+.SH 名前
+hvrdevctl \-o list \- レプリケーション用擬似デバイスの閉塞状態を表示する
+
+.SH 書式
+.B hvrdevctl
+\-o {list | ls} [\-r \fIhvrR\fP] [\-s \fIstatus\fP] [\-H]
+
+.SH 説明
+listオペレーションは、引数で指定したレプリケーション用擬似デバイスの閉塞状態を表示するオペレーションである。\fIhvrR\fPには、閉塞状態を表示するレプリケーション用擬似デバイスのデバイスファイル名を"/dev/"を付けずに指定する。\fIhvrR\fPの指定を省略した場合には、Hitachi Volume Replication Driver for Linuxが認識しているすべてのレプリケーション用擬似デバイスの状態を表示する。
+.br
+\-sオプションを指定した場合には、表示対象のデバイスのうち\fIstatus\fPで指定した状態のレプリケーション用擬似デバイスの情報だけを表示する。
+.br
+\-Hオプションを指定した場合は、情報にヘッダをつけて表示する。
+
+本オペレーション実行時、HVRクラスタの状態はReadyでなければならない。
+.br
+
+.SH オプション
+.IP "\-r \fIhvrR\fP"
+閉塞状態を表示するレプリケーション用擬似デバイスのデバイスファイル名を"/dev/"を付けずに指定する。
+.IP "\-s \fIstatus\fP"
+\fIstatus\fPで指定した状態のレプリケーション用擬似デバイスのみ表示する。\fIstatus\fPに指定可能な値は以下の通り。
+.RS
+.TP
+unblockade
+閉塞していない状態
+.TP
+blockade
+閉塞状態
+.RE
+
+.IP \-H
+ヘッダをつけて表示する場合に指定する。
+
+.SH 返り値
+.TP
+0
+成功
+.TP
+1
+失敗
+
+.SH 使用例
+/dev/hvr0001rpの閉塞状態を表示するとき。
+.br
+# hvrdevctl -o list -r hvr0001rp
+.br
+hvr0001rp unblockade
+
+すべてのレプリケーション用擬似デバイスからblockade状態のレプリケーション用擬似デバイスの閉塞状態をヘッダ付きで表示するとき。
+.br
+# hvrdevctl -o list -s blockade -H
+.br
+device-name status
+.br
+hvr0002rp   blockade
+.br
+hvr0003rp   blockade
+
+.SH 関連項目
+.BR hvrdevctl (8)
+
+.SH 著者
+(株)日立製作所
+

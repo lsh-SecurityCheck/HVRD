@@ -1,0 +1,228 @@
+#!/bin/bash
+# Copyright (C) 2024, 2025, Hitachi, Ltd. P-9W16-1511 */
+# Licensed Material of Hitachi, Ltd.
+# Reproduction, use, modification or disclosure otherwise than
+# permitted in the License Agreement is strictly prohibited.
+
+PATH=/opt/hitachi/drivers/hvrd/tool:/sbin:/bin:/usr/bin
+LANG=C
+umask 0077
+KERNVER=`/bin/uname -r | cut -f 1 -d -`
+
+logger -p user.info -t "KALVxxxx-I hvrreport" -- "hvrreport $*"
+
+if [ $UID -ne 0 ] ; then
+	logger -p user.err -s -t "KALVxxxx-E hvrreport" -- "Permission denied."
+	exit 1
+fi
+
+
+OPT_FLAG=0
+if [ $# -eq 0 ] ; then
+	DIRPATH=/opt/hitachi/drivers/hvrd/tmp
+	OPT_FLAG=1
+elif [ $# -eq 2 ] ; then
+	while getopts :d: OPT ; do
+		case $OPT in
+			d) DIRPATH="$OPTARG"; OPT_FLAG=1;;
+		esac
+	done
+fi
+if [ $OPT_FLAG -eq 0 ] ; then
+	logger -p user.err -s -t "KALVxxxx-E hvrreport" -- "Syntax error."
+	echo "KALVxxxx-I Usage: hvrreport [-d directory]" 1>&2
+	exit 1
+fi
+
+
+CURRENTDIR=$PWD
+REPORTDIR=`echo "./$DIRPATH/hvrreport" | sed 's|^.//|/|'`
+REPORTFILE="hvrreport.tar.gz"
+WORKDIR="$REPORTDIR/hvrreport"
+LOGFILE="$WORKDIR/hvrreport.log"
+
+
+if [ -e "$REPORTDIR" ] ; then
+	logger -p user.err -s -t "KALVxxxx-E hvrreport" -- "'$DIRPATH/hvrreport' already exists."
+	exit 1
+fi
+
+
+#
+# Create hvrreport directory and hvrreport/hvrreport directory.
+#
+echo -n "KALV4320-I hvrreport: Create 'hvrreport' directory..."
+mkdir -p -- "$REPORTDIR" 1> /dev/null 2>&1
+if [ $? -eq 0 ] ; then
+	echo "OK."
+else
+	echo "FAILED."
+	logger -p user.err -s -t "KALVxxxx-E hvrreport" -- "Cannot create 'hvrreport' directory."
+	exit 1
+fi
+
+echo -n "KALV4320-I hvrreport: Create 'hvrreport/hvrreport' directory..."
+mkdir -- "$WORKDIR" 1> /dev/null 2>&1
+if [ $? -eq 0 ] ; then
+	echo "OK."
+else
+	echo "FAILED."
+	logger -p user.err -s -t "KALVxxxx-E hvrreport" -- "Cannot create 'hvrreport/hvrreport' directory."
+	exit 1
+fi
+
+
+#
+# Gathering driver information.
+#
+echo -n "KALV4320-I hvrreport: Gathering driver information..."
+
+hvrtrcrpt "$WORKDIR/hvrtrcrpt.dat"      1>> "$LOGFILE" 2>&1
+cp -p -- /etc/hvrhosts.conf "$WORKDIR/" 1>> "$LOGFILE" 2>&1
+cp -p -- /etc/hvrvol.conf   "$WORKDIR/" 1>> "$LOGFILE" 2>&1
+cp -p -- /etc/hvrparam.conf "$WORKDIR/" 1>> "$LOGFILE" 2>&1
+cp -p -- "/lib/modules/5.14.0-284.11.1.el9_2.x86_64/modules.dep" "$WORKDIR/modules_5.14.0-284.11.1.dep" 1>> "$LOGFILE" 2>&1
+cp -p -- "/lib/modules/5.14.0-284.30.1.el9_2.x86_64/modules.dep" "$WORKDIR/modules_5.14.0-284.30.1.dep" 1>> "$LOGFILE" 2>&1
+cp -p -- /etc/modprobe.conf "$WORKDIR/" 1>> "$LOGFILE" 2>&1
+ls -alR /opt/hitachi/drivers/hvrd > "$WORKDIR/hvrdirinfo.txt" 2>> "$LOGFILE"
+ls -al  /etc/.hvr_param_unlimit   > "$WORKDIR/hvr_param_unlimit.txt" 2>> "$LOGFILE"
+
+cat /sys/module/hvrdl/version > "$WORKDIR/hvrdlver.txt" 2>> "$LOGFILE"
+
+cp -p -- /etc/dracut.conf "$WORKDIR/" 1>> "$LOGFILE" 2>&1
+ls -alR /usr/lib/dracut/modules.d > "$WORKDIR/dracut_modules.d_list.txt" 2>> "$LOGFILE"
+cp -p -- "/sbin/halt.local" "$WORKDIR/" 1>> "$LOGFILE" 2>&1
+
+echo "OK."
+
+#
+# Gathering system information.
+#
+echo -n "KALV4320-I hvrreport: Gathering system information..."
+
+uname -a             > "$WORKDIR/uname.txt"      2>> "$LOGFILE"
+runlevel             > "$WORKDIR/runlevel.txt"   2>> "$LOGFILE"
+cat /proc/cmdline    > "$WORKDIR/cmdline.txt"    2>> "$LOGFILE"
+cat /proc/uptime     > "$WORKDIR/uptime.txt"     2>> "$LOGFILE"
+cat /proc/cpuinfo    > "$WORKDIR/cpuinfo.txt"    2>> "$LOGFILE"
+cat /proc/meminfo    > "$WORKDIR/meminfo.txt"    2>> "$LOGFILE"
+cat /proc/iomem      > "$WORKDIR/iomem.txt"      2>> "$LOGFILE"
+cat /proc/ioports    > "$WORKDIR/ioports.txt"    2>> "$LOGFILE"
+cat /proc/devices    > "$WORKDIR/devices.txt"    2>> "$LOGFILE"
+cat /proc/scsi/scsi  > "$WORKDIR/scsi.txt"       2>> "$LOGFILE"
+cat /proc/kallsyms   > "$WORKDIR/kallsyms.txt"   2>> "$LOGFILE"
+
+ls -alR /usr/lib/modules/*/extra > "$WORKDIR/libmodule_extra.txt"  2>> "$LOGFILE"
+ls -alR /usr/lib/modules/*/weak-updates > "$WORKDIR/libmodule_weak-updates.txt"  2>> "$LOGFILE"
+
+cp -p -- /etc/fstab "$WORKDIR/" 1>> "$LOGFILE" 2>&1
+lsmod                > "$WORKDIR/lsmod.txt"      2>> "$LOGFILE"
+ps axufw             > "$WORKDIR/ps_axufw.txt"   2>> "$LOGFILE"
+mpstat -P ALL        > "$WORKDIR/mpstat.txt"     2>> "$LOGFILE"
+vmstat               > "$WORKDIR/vmstat.txt"     2>> "$LOGFILE"
+iostat               > "$WORKDIR/iostat.txt"     2>> "$LOGFILE"
+cat /proc/mounts     > "$WORKDIR/mounts.txt"     2>> "$LOGFILE"
+ls -l /dev/nvme*     > "$WORKDIR/dev_nvme.txt"   2>> "$LOGFILE"
+lsblk -o +MODEL,VENDOR,SERIAL > "$WORKDIR/lsblk.txt" 2>> "$LOGFILE"
+cp -p -- /etc/udev/udev.conf             "$WORKDIR/" 1>> "$LOGFILE" 2>&1
+cp -p -- /etc/udev/rules.d/*.rules       "$WORKDIR/" 1>> "$LOGFILE" 2>&1
+cp -p -- /usr/lib/udev/rules.d/*.rules   "$WORKDIR/" 1>> "$LOGFILE" 2>&1
+cp -p -- /run/udev/rules.d/*.rules       "$WORKDIR/" 1>> "$LOGFILE" 2>&1
+
+cat /proc/partitions > "$WORKDIR/partitions.txt" 2>> "$LOGFILE"
+cat /proc/interrupts > "$WORKDIR/interrupts.txt" 2>> "$LOGFILE"
+lspci -vt            > "$WORKDIR/lspci_vt.txt"   2>> "$LOGFILE"
+lspci -vv            > "$WORKDIR/lspci_vv.txt"   2>> "$LOGFILE"
+
+hraspr 2>> "$LOGFILE" | head -n 5000 > "$WORKDIR/hraspr.txt"  2>> "$LOGFILE"
+cp -p -- /var/log/sa/sa?? "$WORKDIR/" 1>> "$LOGFILE" 2>&1
+
+rpm -qai > "$WORKDIR/rpm_qai.txt" 2>> "$LOGFILE"
+gzip       "$WORKDIR/rpm_qai.txt" 2>> "$LOGFILE"
+rpm -qa --last | head -n 30   > "$WORKDIR/rpm_qa.txt"  2>> "$LOGFILE"
+rpm -V hvrdl        > "$WORKDIR/rpm_V_hvrdl.txt"       2>> "$LOGFILE"
+rpm -V habooster    > "$WORKDIR/rpm_V_habooster.txt"   2>> "$LOGFILE"
+date                > "$WORKDIR/date.txt"              2>> "$LOGFILE"
+
+cp -p -- /etc/lvm/lvm.conf               "$WORKDIR/" 1>> "$LOGFILE" 2>&1
+cp -p -- /etc/lvm/devices/system.devices "$WORKDIR/" 1>> "$LOGFILE" 2>&1
+cp -p -- /etc/lvm/cache/.cache           "$WORKDIR/" 1>> "$LOGFILE" 2>&1
+cp -p -- /etc/raidtab                    "$WORKDIR/" 1>> "$LOGFILE" 2>&1
+
+cat /proc/mdstat     > "$WORKDIR/mdstat.txt"     2>> "$LOGFILE"
+dmesg                > "$WORKDIR/dmesg.txt"      2>> "$LOGFILE"
+gzip                   "$WORKDIR/dmesg.txt"      2>> "$LOGFILE"
+ls -al /etc/grub.d   > "$WORKDIR/grubddirinfo.txt"  2>> "$LOGFILE"
+ls -al /boot/grub2   > "$WORKDIR/grub2dirinfo.txt"  2>> "$LOGFILE"
+cp -p -- /boot/efi/efi/redhat/elilo.conf "$WORKDIR/" 1>> "$LOGFILE" 2>&1
+cp -p -- /etc/lilo.conf                  "$WORKDIR/" 1>> "$LOGFILE" 2>&1
+cp -p -- /boot/grub2/grub.cfg            "$WORKDIR/grub2.cfg" 1>> "$LOGFILE" 2>&1
+cp -p -- /boot/efi/EFI/redhat/grub.cfg   "$WORKDIR/grub2_efi.cfg" 1>> "$LOGFILE" 2>&1
+cp -p -- /etc/rc.d/rc.sysinit            "$WORKDIR/" 1>> "$LOGFILE" 2>&1
+cp -p -- /etc/rc.d/rc                    "$WORKDIR/" 1>> "$LOGFILE" 2>&1
+cp -rp -- /usr/lib/systemd/system        "$WORKDIR/usr_systemd" 1>> "$LOGFILE" 2>&1
+cp -rp -- /etc/systemd/system            "$WORKDIR/etc_systemd" 1>> "$LOGFILE" 2>&1
+grubby --info=ALL      > "$WORKDIR/grubbyinfoall.txt"      2>> "$LOGFILE"
+grubby --default-index > "$WORKDIR/grubbydefaultindex.txt" 2>> "$LOGFILE"
+
+cp -p -- /etc/rsyslog.conf         "$WORKDIR/" 1>> "$LOGFILE" 2>&1
+cp -p -- /etc/rsyslog.d/*HAB*.conf "$WORKDIR/" 1>> "$LOGFILE" 2>&1
+cp -p -- /etc/rsyslog.d/*hab*.conf "$WORKDIR/" 1>> "$LOGFILE" 2>&1
+cp -p -- /var/log/messages         "$WORKDIR/" 1>> "$LOGFILE" 2>&1
+gzip     "$WORKDIR/messages" 2>> "$LOGFILE"
+
+cp -p -- /var/log/messages-`date --date '1 month ago' +%Y%m`??* /var/log/messages-`date +%Y%m`??* "$WORKDIR/" 1>> "$LOGFILE" 2>&1
+TARGET=`cd "$WORKDIR" >> "$LOGFILE" 2>&1; ls messages-????????* 2> /dev/null`
+tar -C "$WORKDIR" -zcf "$WORKDIR/messages.x.tar.gz" $TARGET 2>> "$LOGFILE"
+rm -f -- "$WORKDIR/"messages-????????* 2>> "$LOGFILE"
+
+cp -p -- /var/log/boot.log "$WORKDIR/" 1>> "$LOGFILE" 2>&1
+gzip     "$WORKDIR/boot.log" 2>> "$LOGFILE"
+
+cp -p -- /var/log/boot.log-`date --date '1 month ago' +%Y%m`??* /var/log/boot.log-`date +%Y%m`??* "$WORKDIR/" 1>> "$LOGFILE" 2>&1
+TARGET=`cd "$WORKDIR" >> "$LOGFILE" 2>&1; ls boot.log-????????* 2> /dev/null`
+tar -C "$WORKDIR" -zcf "$WORKDIR/boot.log.x.tar.gz" $TARGET 2>> "$LOGFILE"
+rm -f -- "$WORKDIR/"boot.log-????????* 2>> "$LOGFILE"
+
+cp -p -- /var/opt/hraslog/hraslog "$WORKDIR/" 1>> "$LOGFILE" 2>&1
+gzip     "$WORKDIR/hraslog" 2>> "$LOGFILE"
+
+
+echo "OK."
+
+
+#
+# Compress and remove.
+#
+echo -n "KALV4320-I hvrreport: Creating compressed tar file..."
+cd $REPORTDIR 1> /dev/null 2>&1
+if [ $? -ne 0 ] ; then
+	echo "FAILED."
+	logger -p user.err -s -t "KALVxxxx-E hvrreport" -- "'hvrreport.tar.gz' could not be created."
+	exit 1
+fi
+
+tar zcf "$REPORTFILE" "hvrreport" 1> /dev/null 2>&1
+if [ $? -eq 0 ] ; then
+	echo "OK."
+else
+	echo "FAILED."
+	logger -p user.err -s -t "KALVxxxx-E hvrreport" -- "'hvrreport.tar.gz' could not be created."
+	exit 1
+fi
+cd $CURRENTDIR 1> /dev/null 2>&1
+
+echo -n "KALV4320-I hvrreport: Remove 'hvrreport/hvrreport' directory..."
+rm -rf -- "$WORKDIR" 1> /dev/null 2>&1
+if [ $? -eq 0 ] ; then
+	echo "OK."
+else
+	echo "FAILED."
+	logger -p user.warning -s -t "KALVxxxx-W hvrreport" -- "Cannot remove 'hvrreport/hvrreport' directory."
+	exit 1
+fi
+
+logger -p user.info -t "KALV4322-I hvrreport" -- "'$DIRPATH/hvrreport/hvrreport.tar.gz' was created."
+echo "KALV4322-I hvrreport: '$DIRPATH/hvrreport/hvrreport.tar.gz' was created."
+
+exit 0

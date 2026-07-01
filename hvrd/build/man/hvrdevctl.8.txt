@@ -1,0 +1,49 @@
+.\"# Copyright (C) 2024, 2025, Hitachi, Ltd. P-9W16-1511
+
+.TH HVRDEVCTL 8 "%%MONTH_YEAR%%" "" "Hitachi Volume Replication Driver for Linuxのマニュアル"
+
+.SH 名前
+hvrdevctl \- レプリケーション用擬似デバイスの閉塞状態の制御や表示を行う
+
+.SH 書式
+.B hvrdevctl
+\-o {list | ls | blockade | blk | unblockade | unblk} [\fIArgument\fP ...]
+
+.SH 説明
+hvrdevctlは、レプリケーション用擬似デバイスの閉塞状態の制御や表示を行うコマンドである。\-oで指定したオペレーションにより機能が異なる。
+.br
+list, ls以外のオペレーションはrootで実行すること。
+
+.SH オプション
+\-o オペレーション
+.RS
+.TP 10
+list, ls
+レプリケーション用擬似デバイスの閉塞状態を表示する。
+.TP
+blockade, blk
+レプリケーション用擬似デバイスを閉塞させる。
+.TP
+unblockade, unblk
+レプリケーション用擬似デバイスの閉塞状態を解除する。
+.RE
+
+.TP
+\fIArgument\fP
+指定したオペレーションにより異なる。各オペレーションの説明を参照。
+
+.SH 返り値
+.TP
+1
+書式不正
+.TP
+その他の返り値は、指定したオペレーションにより異なる。各オペレーションの説明を参照。
+
+.SH 関連項目
+.BR hvrdevctl_list (8),
+.BR hvrdevctl_blockade (8),
+.BR hvrdevctl_unblockade (8)
+
+.SH 著者
+(株)日立製作所
+

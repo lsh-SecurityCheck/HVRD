@@ -1,0 +1,24 @@
+$ Copyright (C) 2024, 2025, Hitachi, Ltd. P-9W16-1511
+$ Hitachi Confidential
+
+$set "REPLI" "1"
+ESYNTAX		"KALVXXXX-E hvrrepli: Syntax error.\n"
+
+$set "CLUSTER" "2"
+ESYNTAX		"KALVXXXX-E hvrcluster: Syntax error.\n"
+
+$set "LSDEV" "3"
+ESYNTAX		"KALVXXXX-E hvrlsdev: Syntax error.\n"
+
+$set "VOL" "4"
+ESYNTAX		"KALVXXXX-E hvrvol: Syntax error.\n"
+
+$set "DEVCTL" "5"
+ESYNTAX		"KALVXXXX-E hvrdevctl: Syntax error.\n"
+
+$set "DEVNAME" "10"
+ESYNTAX		"KALVXXXX-E hsddevname: Syntax error.\n"
+
+$set "COMMON" "20"
+ESYNTAX		"KALVXXXX-E xxxx: Syntax error.\n"
+

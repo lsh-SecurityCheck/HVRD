@@ -1,0 +1,66 @@
+.\"# Copyright (C) 2024, 2025, Hitachi, Ltd. P-9W16-1511
+
+.TH HVRCLUSTER_LIST 8 "%%MONTH_YEAR%%" "" "Hitachi Volume Replication Driver for Linuxのマニュアル"
+
+.SH 名前
+hvrcluster \-o list \- HVRクラスタを構成するホストの定義情報を表示する
+
+.SH 書式
+.B hvrcluster
+\-o {list | ls} [\-H]
+
+.SH 説明
+listオペレーションは、HVRクラスタを構成するホストの定義情報を表示するオペレーションである。activateオペレーション実行時にホスト設定定義ファイルから読み込んだ情報を表示する。
+.br
+\-Hオプションを指定した場合は、情報にヘッダをつけて表示する。
+.br
+
+本オペレーションでは、以下の項目を表示する。
+.IP "name"
+HVRクラスタを構成するホストのホスト名を表示する。
+.IP "ip"
+ipパラメータで指定したIPv4アドレスを表示する。
+.IP "udp_port"
+データ転送に使用するポート番号を表示する。
+.IP "tcp_srcport"
+制御用通信で使用するポート番号を表示する。
+.IP "tcp_dstport"
+制御用通信で使用するポート番号を表示する。
+.RE
+
+.SH オプション
+.IP \-H
+ヘッダをつけて表示する場合に指定する。
+
+.SH 返り値
+.TP
+0
+成功
+.TP
+1
+失敗
+
+.SH 使用例
+HVRクラスタを構成するホストに定義された情報をヘッダ付きで表示するとき。
+.br
+# hvrcluster \-o list \-H
+.br
+name  ip         udp_port  tcp_srcport tcp_dstport
+.br
+ec2\-1 10.196.0.1 3456      33001       33011
+.br
+ec2\-2 10.196.0.2 3456      33002       33012
+.br
+
+options
+.br
+cluster/cluster_activate_timeout:300
+.br
+cluster/cluster_deactivate_timeout:300
+
+.SH 関連項目
+.BR hvrcluster (8)
+
+.SH 著者
+(株)日立製作所
+

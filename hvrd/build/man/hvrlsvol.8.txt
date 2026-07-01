@@ -1,0 +1,64 @@
+.\"# Copyright (C) 2024, 2025, Hitachi, Ltd. P-9W16-1511
+
+.TH HVRLSVOL 8 "%%MONTH_YEAR%%" "" "Hitachi Volume Replication Driver for Linuxのマニュアル"
+
+.SH 名前
+hvrlsvol \- ボリュームの識別情報と設定されたエイリアスを表示する
+
+.SH 書式
+.B hvrlsvol
+[\-a] [\-H]
+
+.SH 説明
+hvrlsvolコマンドは、ボリュームの識別情報と設定済のエイリアスの一覧を表示するコマンドである。\-aオプションを指定した場合は、エイリアスが未設定のボリュームも含めて、ホストに接続されている全てのボリュームの識別情報を表示する。
+\-Hオプションを指定した場合は、情報にヘッダをつけて表示する。
+
+本オペレーションはrootで実行すること。
+
+本オペレーションでは、以下の項目を表示する。
+.TP model
+装置種別を示す文字列。
+.TP volume_id
+ボリュームID。
+.TP alias
+ボリュームに設定されているエイリアス。
+
+.SH オプション
+\-a ホストに接続されている全てのボリュームの識別情報を表示する。
+.br
+\-H ヘッダをつけて表示する場合に指定する。
+
+.SH 返り値
+.TP
+0
+成功
+.TP
+1
+失敗
+
+.SH 使用例
+ボリュームの識別情報と設定済のエイリアスの一覧を表示するとき。
+.br
+# hvrlsvol \-H
+.br
+# model                     volume               alias
+.br
+Amazon_Elastic_Block_Store  vol01234567890abcdef db0001a
+
+ボリュームIDが「vol01234567890abcdef」のボリュームにはエイリアスdb0001aが設定されていることを示している。
+
+エイリアスが未設定のEBSも含めて全てのボリュームの識別情報をヘッダ付きで表示するとき。
+.br
+# hvrlsvol \-H \-a
+.br
+# model                     volume               alias
+.br
+Amazon_Elastic_Block_Store  vol01234567890abcdef db0001a
+.br
+Amazon_Elastic_Block_Store  vol11234567890abcdef
+
+ボリュームIDが「vol01234567890abcdef」のボリュームにはエイリアスdb0001aが設定されているが、ボリュームIDが「vol11234567890abcdef」のボリュームにはエイリアスが設定されていないことを示している。
+
+.SH 著者
+(株)日立製作所
+

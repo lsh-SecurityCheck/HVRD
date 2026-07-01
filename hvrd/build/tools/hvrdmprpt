@@ -1,0 +1,588 @@
+#!/usr/bin/env python
+# Copyright (C) 2024, 2025, Hitachi, Ltd. P-9W16-1511
+
+import os
+import sys
+import argparse
+import subprocess
+import pty
+import select
+import struct
+import re
+import time
+
+GLOBAL_OUTPUT_FILE = "trace_dump.bin"
+MODULE_NAME = "hvrdl"
+DEBUG_CRASH_OUTPUT = False
+
+# ==========================================
+#  設定値(引数無し時のデフォルト値)
+# ==========================================
+DEFAULT_VMCORE = "/var/crash/xxxxxx/vmcore"
+DEFAULT_VMLINUX = "/usr/lib/debug/lib/modules/5.14.0-284.30.1.el9_2.x86_64/vmlinux"
+DEFAULT_MOD_PATH = "/usr/lib/debug/lib/modules/5.14.0-284.11.1.el9_2.x86_64/extra/hitachi/hvrdl/hvrdl.ko-1.1.32.0-5.14.0_284.11.1.el9_2.x86_64.debug"
+
+
+# ==========================================
+#  実行引数の処理/グローバル変数の確定
+# ==========================================
+def parse_arguments():
+    parser = argparse.ArgumentParser(
+        description="Extract traces and structures from vmcore file.")
+    parser.add_argument("vmcore", nargs='?', default=None,
+                        help=f"Path to vmcore (Default: {DEFAULT_VMCORE})")
+    parser.add_argument("vmlinux", nargs='?', default=None,
+                        help=f"Path to vmlinux (Default: {DEFAULT_VMLINUX})")
+    parser.add_argument("-m", "--module", default=None,
+                        help=f"Path to .ko module or .debug symbol file (Default: {DEFAULT_MOD_PATH})")
+
+    return parser.parse_args()
+
+
+args = parse_arguments()
+VMCORE_PATH = args.vmcore if args.vmcore else DEFAULT_VMCORE
+VMLINUX_PATH = args.vmlinux if args.vmlinux else DEFAULT_VMLINUX
+MODULE_PATH = args.module if args.module else DEFAULT_MOD_PATH
+CRASH_CMD = ["crash", VMCORE_PATH, VMLINUX_PATH]
+
+# ==========================================
+#  抽出対象の設定
+# ==========================================
+TARGETS = [
+    # 主要面
+    {
+        "type": "ring_buffer",
+        "symbol": "hvr_get_hvr_base::hvr_base.trc_main_head",
+        "trace_struct": "hvr_trc_header",
+        "addr_member":  "trcbuf_addr",
+        "size_member":  "trcbuf_size"
+    },
+    # 初期主要面
+    {
+        "type": "ring_buffer",
+        "symbol": "hvr_get_hvr_base::hvr_base.trc_main_init_head",
+        "trace_struct": "hvr_trc_header",
+        "addr_member":  "trcbuf_addr",
+        "size_member":  "trcbuf_size"
+    },
+    # IOエラー面
+    {
+        "type": "ring_buffer",
+        "symbol": "hvr_get_hvr_base::hvr_base.trc_ioerr_head",
+        "trace_struct": "hvr_trc_header",
+        "addr_member":  "trcbuf_addr",
+        "size_member":  "trcbuf_size"
+    },
+    # 初期IOエラー面
+    {
+        "type": "ring_buffer",
+        "symbol": "hvr_get_hvr_base::hvr_base.trc_ioerr_init_head",
+        "trace_struct": "hvr_trc_header",
+        "addr_member":  "trcbuf_addr",
+        "size_member":  "trcbuf_size"
+    },
+    # 擬似デバイス(IOトレース面等)
+    {
+        "type": "multi_device_array",
+
+        # デバイスの配列
+        "array_symbol": "hvr_dev_reg.hvr_rdev_regs",
+        "max_count":    512,
+        "struct":       "hvr_rpl_device",
+
+        # IOトレース
+        "trace_struct": "hvr_trc_header",
+        "addr_member":  "trcbuf_addr",
+        "size_member":  "trcbuf_size",
+        "traces": [
+            {"head": "trc_io_header"}
+        ],
+
+        # Mempool (今のところ対象無し)
+        "mempools": [
+            # { "member": "pool_tx", "struct": "struct tx_desc" },
+            # { "member": "pool_rx", "struct": "struct rx_desc" }
+        ],
+
+        # 出力ファイル設定
+        "text_file":        "struct_none.txt",       # (今のところ対象無し,空)
+        "device_text_file": "struct_hrdev_all.txt"   # 擬似デバイス構造体
+    },
+    # rcmnd(メモリプール)
+    {
+        "type": "mempool",
+        "symbol": "hvr_get_hvr_base::hvr_base.rpl_cmnd_pool",  # mempool_t *
+        "struct": "hvr_rpl_cmnd",     # 中身の型
+        "text_file": "struct_rmnd_all.txt"
+    },
+    # DSM(構造体)
+    {
+        "type": "struct",
+        "symbol": "*(hvr_get_hvr_base::hvr_base.dsm_table)",
+        "struct": "hvr_dsm_table",
+        "text_file": "struct_dsm_table.txt"
+    }
+]
+
+# ==========================================
+#  Crash Controller
+# ==========================================
+
+
+class CrashController:
+    """
+    crashコマンドを起動し、通信(入出力)を制御
+    """
+
+    def __init__(self, cmd):
+        print(f"[*] Launching: {' '.join(cmd)}")
+
+        self.master, self.slave = pty.openpty()
+        self.proc = subprocess.Popen(
+            cmd, stdin=self.slave, stdout=self.slave, stderr=self.slave,
+            text=True, bufsize=0, close_fds=True
+        )
+        os.close(self.slave)
+        self.wait_for_prompt(timeout=15)
+        self.send("set scroll off")
+        self.wait_for_prompt()
+
+    def close(self):
+        self.send("exit")
+        time.sleep(0.5)
+        if self.proc.poll() is None:
+            self.proc.terminate()
+        os.close(self.master)
+
+    def send(self, cmd):
+        os.write(self.master, (cmd + "\n").encode('utf-8'))
+
+    def wait_for_prompt(self, timeout=None, debug=DEBUG_CRASH_OUTPUT):
+        buf = ""
+        start = time.time()
+        while True:
+            if timeout and (time.time() - start) > timeout:
+                raise TimeoutError("Timed-out for prompt.")
+            r, _, _ = select.select([self.master], [], [], 0.1)
+            if self.master in r:
+                try:
+                    chunk = os.read(self.master, 8192).decode(
+                        'utf-8', 'replace')
+                except:
+                    break
+                if not chunk:
+                    break
+                buf += chunk
+                if debug:
+                    sys.stdout.write(chunk)
+                    sys.stdout.flush()
+                if "crash> " in buf[-50:]:
+                    break
+            elif self.proc.poll() is not None:
+                break
+        return buf
+
+    def execute(self, cmd):
+        self.send(cmd)
+        out = self.wait_for_prompt()
+        # ターミナル制御文字の除去
+        out = re.sub(r'\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])', '', out)
+        return out
+
+    # --- 各種便利なヘルパーメソッド群 ---
+    def load_module(self, name, path):
+        """
+        モジュールのシンボル情報をロード
+        """
+        if os.path.exists(path):
+            self.execute(f"mod -s {name} {path}")
+
+    def get_address(self, expr):
+        """
+        指定されたシンボル情報(実体)のアドレスの取得(デリファレンス)
+        """
+        m = re.search(r'0x([0-9a-fA-F]+)', self.execute(f"p &{expr}"))
+        if not m:
+            raise
+        return int(m.group(1), 16)
+
+    def get_struct_pretty(self, addr, sname):
+        """
+        構造体の全メンバの表示
+        """
+        return self.execute(f"struct {sname} {hex(addr)}")
+
+    def read_member_val(self, addr, struct_name, member):
+        """
+        指定アドレスを構造体にキャストし、メンバの値を取得
+        """
+        cmd = f"p ((struct {struct_name} *){hex(addr)})->{member}"
+        out = self.execute(cmd)
+
+        # "$数字 = " の行を探し、その右側(値部分)を抽出
+        match = re.search(r'\$\d+\s*=\s*(.+)', out)
+        if not match:
+            print(f"    [Warn] Value parse failed: {out.strip()}")
+            raise
+        val_part = match.group(1).strip()
+
+        # 16進数 (0x...)
+        m_hex = re.search(r'(0x[0-9a-fA-F]+)', val_part)
+        if m_hex:
+            return int(m_hex.group(1), 16)
+        # 10進数
+        m_dec = re.search(r'(-?\d+)', val_part)
+        if m_dec:
+            return int(m_dec.group(1))
+        raise
+
+    def read_memory(self, addr, size):
+        """
+        rd -64 コマンド実行し文字出力をバイナリ(bytes型)に変換
+        """
+        if not addr or size == 0:
+            return b""
+
+        count = (size + 7) // 8
+        cmd = f"rd -64 {hex(addr)} {count}"
+        out = self.execute(cmd)
+
+        # --- デバッグ用 ----
+        # -------------------------------------------------------
+        # print(f"\n[DEBUG] Cmd: {cmd}")
+        # print(f"[DEBUG] Raw Output:\n{'-'*20}\n{out}\n{'-'*20}")
+        # -------------------------------------------------------
+
+        data = bytearray()
+        for line in out.splitlines():
+            parts = line.strip().split()
+
+            # "Addr: Data..." 形式
+            if len(parts) < 2:
+                continue
+
+            # エラー行 ("rd: read error..." など)なら抜ける(例外にすべきかも...)
+            if "rd:" in line or "access" in line or "invalid" in line:
+                print(f"    [!] Memory Read Error: {line}")
+                break
+
+            # アドレス行 ("xxxxxxxx:") でなければスキップ
+            if not parts[0].endswith(':'):
+                continue
+
+            for token in parts[1:]:
+                # 「16文字の16進数だけ」がデータ
+                if re.fullmatch(r'[0-9a-fA-F]{16}', token):
+                    try:
+                        val = int(token, 16)
+                        data.extend(struct.pack("<Q", val))
+                    except:
+                        raise  # 例外処理は放置(手抜き)。データ化けるかもしれないので、例外を再スロー
+
+        return bytes(data[:size])
+
+    def get_struct_size(self, sname):
+        m = re.search(r'SIZE:\s+(\d+)', self.execute(f"struct {sname} -o"))
+        return int(m.group(1)) if m else 0
+
+    def get_member_offset(self, sname, member):
+        """
+        構造体のメンバの構造体先頭からのオフセット[byte]を取得
+        """
+        out = self.execute(f"struct {sname} -o")
+        m = re.search(r'\[(\d+)\]\s+.*?\b' + re.escape(member) + r'\b', out)
+        return int(m.group(1)) if m else 0
+
+    def get_pointer_array_items(self, symbol, max_cnt):
+        """
+        ポインタ型配列(例:void *array[max_cnt])から、有効(!=NULL(0))なアドレスを抜き出す
+        """
+        base = self.get_address(symbol)
+        if not base:
+            out = self.execute(f"p {symbol}")
+            m = re.search(r'0x([0-9a-fA-F]+)', out)
+            base = int(m.group(1), 16) if m else 0
+        if not base:
+            return []
+
+        raw = self.read_memory(base, max_cnt * 8)
+        addrs = []
+        for i in range(max_cnt):
+            if (i+1)*8 > len(raw):
+                break
+            val = struct.unpack_from("<Q", raw, i*8)[0]
+            if val != 0:
+                addrs.append(val)
+        return addrs
+
+    def get_mempool_items(self, mempool_addr):
+        """
+        mempool内の要素をAllocatedとFreeに分けて返却
+        Returns: {'allocated': [addr, ...], 'free': [addr, ...]}
+        """
+        if mempool_addr == 0:
+            return {'allocated': [], 'free': []}
+
+        pool_data = self.read_member_val(
+            mempool_addr, "mempool_s", "pool_data")
+        if pool_data == 0:
+            return {'allocated': [], 'free': []}
+        cmd = f"kmem -S {hex(pool_data)}"
+        out = self.execute(cmd)
+
+        allocated = set()
+        free = set()
+
+        for line in out.splitlines():
+            line = line.strip()
+            # ヘッダ行や統計行（数字の羅列など）をスキップ
+            if any(x in line for x in ["SLAB", "MEMORY", "NODE", "TOTAL", "ALLOCATED"]):
+                continue
+            # 行の中に短い数字(個数など)が含まれていたら、(おそらく)ヘッダ
+            #     例: ffff... ffff...  0  32  32
+            if re.search(r'\s\d{1,3}\s', line):
+                continue
+
+            tokens = line.split()
+            for t in tokens:
+                # [ffff...] -> Allocatedである
+                m_alloc = re.fullmatch(r'\[([0-9a-fA-F]{16})\]', t)
+                if m_alloc:
+                    allocated.add(int(m_alloc.group(1), 16))
+                    continue
+
+                # ffff... -> Freeである
+                if re.fullmatch(r'[0-9a-fA-F]{16}', t):
+                    val = int(t, 16)
+                    if val != pool_data and val != mempool_addr:
+                        free.add(val)
+        return {
+            'allocated': sorted(list(allocated)),
+            'free':      sorted(list(free))
+        }
+
+
+class DumperBase:
+    """
+    トレース領域(ring buffer)の散布処理の基底クラス
+    """
+
+    def __init__(self, ctl, cfg):
+        self.ctl = ctl
+        self.cfg = cfg
+
+    def dump_managed_ringbuffer(self, stream, head_addr, layout):
+        """
+        構造体(Head)とバッファ本体をダンプ
+        """
+        # 管理用の構造体 (Head) をRawダンプ
+        head_bytes = self.ctl.read_memory(head_addr, layout['head_size'])
+        if not head_bytes:
+            return
+
+        sname = layout['struct_name']
+        buf_base = self.ctl.read_member_val(
+            head_addr, sname, layout['addr_member'])
+        buf_size = self.ctl.read_member_val(
+            head_addr, sname, layout['size_member'])
+
+        if buf_base == 0 or buf_size == 0:
+            return
+
+        buf_bytes = self.ctl.read_memory(buf_base, buf_size)
+
+        stream.write(head_bytes)
+        stream.write(buf_bytes)
+
+# ==========================================
+#  HVRDのデータ構造に対応したダンプ処理
+# ==========================================
+
+
+class RDevice:
+    """擬似デバイス(hrdev)"""
+
+    def __init__(self, ctl, addr, layout, dumper_base):
+        self.ctl = ctl
+        self.addr = addr
+        self.layout = layout
+        self.base = dumper_base
+
+    def dump_self(self, f_dev, index):
+        f_dev.write(f"=== Device {index} @ {hex(self.addr)} ===\n")
+        f_dev.write(self.ctl.get_struct_pretty(
+            self.addr, self.layout['struct_name']))
+        f_dev.write("\n\n")
+
+    def dump_traces(self, stream):
+        print(f"    === Device@ {hex(self.addr)} ===")
+        t_common = self.layout['trace_common']
+
+        for t in self.layout['traces']:
+            head_addr = self.addr + t['off_head']
+            # print(head_addr, t_common)
+            self.base.dump_managed_ringbuffer(stream, head_addr, t_common)
+
+    def dump_mempools(self, f_mem, index):
+        for mp in self.layout['mempools']:
+            f_mem.write(f"\n--- {mp['name']} ---\n")
+            p_bytes = self.ctl.read_memory(self.addr + mp['off_pool'], 8)
+            p_addr = struct.unpack("<Q", p_bytes)[
+                0] if len(p_bytes) == 8 else 0
+
+            if p_addr:
+                items = self.ctl.get_mempool_items(p_addr)
+                f_mem.write(f"Pool: {hex(p_addr)}, Count: {len(items)}\n")
+                for j, item in enumerate(items):
+                    f_mem.write(
+                        f"[{j}] {self.ctl.get_struct_pretty(item, mp['struct'])}\n")
+            else:
+                f_mem.write("NULL\n")
+        f_mem.write("\n")
+
+
+class RingBufferDumper(DumperBase):
+    """リングバッファ(トレース)形式"""
+
+    def run(self, stream):
+        sym = self.cfg['symbol']
+        print(f"[*] TraceBuffer: {sym}")
+        head_addr = self.ctl.get_address(sym)
+
+        ts = self.cfg['trace_struct']
+        layout = {
+            "struct_name": ts,
+            "head_size":   self.ctl.get_struct_size(ts),
+            "addr_member": self.cfg['addr_member'],
+            "size_member": self.cfg['size_member']
+        }
+        self.dump_managed_ringbuffer(stream, head_addr, layout)
+
+
+class MultiDeviceArrayDumper(DumperBase):
+    """擬似デバイスの配列"""
+
+    def run(self, stream):
+        arr_sym = self.cfg['array_symbol']
+        print(f"[*] DevicesArray: {arr_sym}")
+
+        dev_struct = self.cfg['struct']
+        trace_struct = self.cfg['trace_struct']
+
+        # メンバ名と、親構造体内のオフセット
+        layout = {
+            'struct_name': dev_struct,
+            'trace_common': {
+                "struct_name": trace_struct,
+                "head_size":   self.ctl.get_struct_size(trace_struct),
+                "addr_member": self.cfg['addr_member'],
+                "size_member": self.cfg['size_member']
+            },
+            'traces': [
+                {"off_head": self.ctl.get_member_offset(dev_struct, t['head'])}
+                for t in self.cfg.get('traces', [])
+            ],
+            'mempools': [
+                {
+                    "off_pool": self.ctl.get_member_offset(dev_struct, p['member']),
+                    "struct": p['struct'], "name": p['member']
+                }
+                for p in self.cfg.get('mempools', [])
+            ]
+        }
+
+        addrs = self.ctl.get_pointer_array_items(
+            arr_sym, self.cfg['max_count'])
+        print(f"    Found {len(addrs)} replication devices.")
+
+        with open(self.cfg['text_file'], "w", encoding="utf-8") as f_mem, \
+                open(self.cfg['device_text_file'], "w", encoding="utf-8") as f_dev:
+
+            for i, addr in enumerate(addrs):
+                rdev = RDevice(self.ctl, addr, layout, self)
+                rdev.dump_self(f_dev, i)
+                rdev.dump_traces(stream)
+                rdev.dump_mempools(f_mem, i)
+                if i % 10 == 0:
+                    print(f"    Dev {i}...", end="\r")
+        print("    -> Done.")
+
+
+class MempoolDumper(DumperBase):
+    def run(self, stream):
+        sym = self.cfg['symbol']
+        struct_name = self.cfg['struct']
+        filename = self.cfg.get('text_file', f'{sym}_dump.txt')
+
+        print(f"[*] Mempool: {sym} -> {filename}")
+
+        pool_addr = self.ctl.get_address(sym)
+        data = self.ctl.get_mempool_items(pool_addr)
+
+        total = len(data['allocated']) + len(data['free'])
+        print(f"    Pool: {hex(pool_addr)}, Total Objects: {total}")
+
+        with open(filename, "w", encoding="utf-8") as f:
+            f.write(f"--- Mempool: {sym} ---\n")
+            f.write(f"Struct: {struct_name}\n")
+            f.write(f"Address: {hex(pool_addr)}\n\n")
+
+            # Allocated
+            objs = data['allocated']
+            f.write(f"=== Allocated: {len(objs)} ===\n")
+            for i, addr in enumerate(objs):
+                f.write(f"[{i}] @ {hex(addr)}\n")
+                f.write(self.ctl.get_struct_pretty(addr, struct_name))
+                f.write("\n\n")
+                if i % 50 == 0:
+                    print(f"    Allocated {i}...", end="\r")
+
+            # Free
+            frees = data['free']
+            f.write(f"\n=== Free: {len(frees)} ===\n")
+            for i, addr in enumerate(frees):
+                f.write(f"[{i}] @ {hex(addr)}\n")
+                f.write(self.ctl.get_struct_pretty(addr, struct_name))
+                f.write("\n\n")
+                if i % 50 == 0:
+                    print(f"    Free {i}...", end="\r")
+        print("    -> Done.")
+
+
+class StructDumper(DumperBase):
+    def run(self, stream):
+        sym = self.cfg['symbol']
+        filename = self.cfg['text_file']
+        print(f"[*] Struct: {sym} -> {filename}")
+
+        addr = self.ctl.get_address(sym)
+        out = self.ctl.get_struct_pretty(addr, self.cfg['struct'])
+        with open(filename, "w", encoding="utf-8") as f:
+            f.write(out)
+        print("    -> Done.")
+
+
+def main():
+    print(f"[-] Target: {VMCORE_PATH} / {VMLINUX_PATH}")
+    print(f"[-] Module: {MODULE_PATH}")
+
+    crash = CrashController(CRASH_CMD)
+    try:
+        crash.load_module(MODULE_NAME, MODULE_PATH)
+        print(f"\n[=] Output: {GLOBAL_OUTPUT_FILE}")
+        with open(GLOBAL_OUTPUT_FILE, "wb") as f_out:
+            for t in TARGETS:
+                if t['type'] == 'ring_buffer':
+                    RingBufferDumper(crash, t).run(f_out)
+                elif t['type'] == 'multi_device_array':
+                    MultiDeviceArrayDumper(crash, t).run(f_out)
+                elif t['type'] == 'mempool':
+                    MempoolDumper(crash, t).run(f_out)
+                elif t['type'] == 'struct':
+                    StructDumper(crash, t).run(f_out)
+    finally:
+        crash.close()
+
+
+if __name__ == "__main__":
+    main()

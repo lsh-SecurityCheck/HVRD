@@ -1,0 +1,88 @@
+.\"# Copyright (C) 2024, 2025, Hitachi, Ltd. P-9W16-1511
+
+.TH HVRREPLI 8 "%%MONTH_YEAR%%" "" "Hitachi Volume Replication Driver for Linuxのマニュアル"
+
+.SH 名前
+hvrrepli \- レプリケーションに関する操作や情報表示を行う
+
+.SH 書式
+.B hvrrepli
+\-o {enable | create | add | sync | remove | rm | delete | del | disable | list | ls | online | on | offline | off | config | unconfig} [\fIArgument\fP ...]
+
+.SH 説明
+\fBhvrrepli\fPは、レプリケーションに関する操作や情報表示を行うコマンドである。\-oで指定したオペレーションにより機能が異なる。
+
+list, ls以外のオペレーションはrootで実行すること。
+
+.SH オプション
+\-o オペレーション
+.RS
+.TP 10
+enable
+ボリュームをレプリケーション用に有効化する。
+.TP
+create
+レプリケーション用擬似デバイスを作成する。
+.TP
+add
+レプリケーション用擬似デバイスにボリュームを追加する。
+.TP
+sync
+レプリケーション用擬似デバイスを構成する２つのボリュームの内容を同期する。
+.TP
+remove, rm
+レプリケーション用擬似デバイスからボリュームを除去する。
+.TP
+delete, del
+レプリケーション用擬似デバイスを削除する。
+.TP
+disable
+レプリケーション用に有効化しているボリュームを無効化する。
+.TP
+list, ls
+レプリケーションに関する情報を表示する。
+.TP
+online, on
+レプリケーション用擬似デバイスをオンラインにする。
+.TP
+offline, off
+レプリケーション用擬似デバイスをオフラインにする。
+.TP
+config
+レプリケーション用擬似デバイスを構成する。
+.TP
+unconfig
+構成されているレプリケーション用擬似デバイスを削除する。
+.RE
+
+.TP
+\fIArgument\fP
+指定したオペレーションにより異なる。各オペレーションの説明を参照。
+
+.SH 返り値
+.TP
+1
+書式不正
+.TP
+その他の返り値は、指定したオペレーションにより異なる。各オペレーションの説明を参照。
+
+.SH 関連項目
+.BR hvrrepli_enable (8),
+.BR hvrrepli_create (8),
+.BR hvrrepli_add (8),
+.BR hvrrepli_sync (8),
+.BR hvrrepli_remove (8),
+.BR hvrrepli_delete (8),
+.BR hvrrepli_disable (8),
+.BR hvrrepli_list (8),
+.BR hvrrepli_online (8),
+.BR hvrrepli_offline (8),
+.BR hvrrepli_compare (8),
+.BR hvrrepli_stale (8),
+.BR hvrrepli_config (8),
+.BR hvrrepli_unconfig (8),
+.BR hvrrepli_change (8)
+
+.SH 著者
+(株)日立製作所
+

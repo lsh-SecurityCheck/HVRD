@@ -1,0 +1,18 @@
+# Copyright (C) 2024, 2025, Hitachi, Ltd. P-9W16-1511
+
+
+[Unit]
+Description=Hitachi Volume Replication Driver Daemon
+After=hvrd.service
+Before=HABooster.service HAmon-powercontrol.service
+Wants=network-online.target
+
+
+[Service]
+Type=simple
+ExecStart=/opt/hitachi/drivers/hvrd/sbin/hvrdaemon 30
+Restart=always
+
+
+[Install]
+WantedBy=multi-user.target

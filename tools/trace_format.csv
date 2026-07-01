@@ -1,0 +1,12 @@
+char,val,%d(0x%x)
+unsigned char,val,%u(0x%x)
+short,val,%d(0x%x)
+unsigned short,val,%u(0x%x)
+int,val,%d(0x%x)
+unsigned int,val,%u(0x%x)
+long,val,%ld(0x%lx)
+unsigned long,val,%lu(0x%lx)
+long long,val,%lld(0x%llx)
+unsigned long long,val,%llu(0x%llx)
+__PTR__,ptr,%p
+__ARRAY__,array,%s

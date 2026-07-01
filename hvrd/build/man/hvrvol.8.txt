@@ -1,0 +1,45 @@
+.\"# Copyright (C) 2024, 2025, Hitachi, Ltd. P-9W16-1511
+
+.TH HVRVOL 8 "%%MONTH_YEAR%%" "" "Hitachi Volume Replication Driver for Linuxのマニュアル"
+
+.SH 名前
+hvrvol \- ボリュームとエイリアスの設定・情報表示を行う
+
+.SH 書式
+.B hvrvol
+\-o {setalias | set | lsalias | ls} [\fIArgument\fP ...]
+
+.SH 説明
+hvrvolは、HVRクラスタ内でのボリュームとエイリアスの設定・情報表示を行うコマンドである。\-oで指定したオペレーションにより機能が異なる。
+
+本コマンドはrootで実行すること。
+
+.SH オプション
+\-o オペレーション
+.RS
+.TP 10
+setalias, set
+HVRクラスタ内にボリュームエイリアス定義ファイルに定義されたエイリアスを設定する。
+.TP
+lsalias, ls
+HVRクラスタ内でのボリュームとエイリアスの定義を表示する。
+.RE
+
+.TP
+\fIArgument\fP
+指定したオペレーションにより異なる。各オペレーションの説明を参照。
+
+.SH 返り値
+.TP
+1
+書式不正
+.TP
+その他の返り値は、指定したオペレーションにより異なる。各オペレーションの説明を参照。
+
+.SH 関連項目
+.BR hvrvol_setalias (8),
+.BR hvrvol_lsalias (8)
+
+.SH 著者
+(株)日立製作所
+

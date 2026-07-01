@@ -1,0 +1,37 @@
+/* Copyright (C) 2024, 2025, Hitachi, Ltd. P-9W16-1511 */
+/* Hitachi Confidential */
+
+#include "hvr_macros.h"
+#include "hvrtrcanaly_record.h"
+#include "hvr_trace_data.h"
+
+/*# ****************************************************************************
+独自トレースレコードを標準出力に出力する
+
+返り値
+ 無し
+
+ロック
+ 必須条件: 無し
+ 確保解放: 無し
+ 確保のみ: 無し
+ 解放のみ: 無し
+ 
+特記事項
+ 無し
+
+*******************************************************************************/
+int hvr_print_record(
+	int trcdata_id,
+	void *trcdata,
+	int trcdata_size) {{
+	int	i, j;		/*! ループカウンタ */
+
+	if (0) {{
+	}} {TEMPLATE} else {{
+		printf("UNKNOWN_TRACE_ID  ");
+		printf("trcdata_id %d(0x%x)  ", trcdata_id, trcdata_id);
+	}}
+
+	return 0;
+}}

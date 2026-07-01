@@ -1,0 +1,20 @@
+stages:
+  - analysis
+
+static_analysis:
+  stage: analysis
+  tags:
+    - hvrd-code-analysis
+  script:
+    - tools/codecheck.sh
+  artifacts:
+    reports:
+      codequality: codecheck.json
+    paths:
+      - codecheck.json
+      - sparse.log
+      - cppcheck.xml
+      - gcc.log
+      
+    expire_in: 1 week
+    when: always

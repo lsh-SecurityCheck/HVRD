@@ -1,0 +1,40 @@
+.\"# Copyright (C) 2024, 2025, Hitachi, Ltd. P-9W16-1511
+
+.TH HVRDEVCTL_UNBLK 8 "%%MONTH_YEAR%%" "" "Hitachi Volume Replication Driver for Linuxのマニュアル"
+
+.SH 名前
+hvrdevctl \-o unblockade \- レプリケーション用擬似デバイスの閉塞状態を解除する
+
+.SH 書式
+.B hvrdevctl
+\-o {unblockade | unblk} [\-r \fIhvrR\fP]
+
+.SH 説明
+unblockadeオペレーションは、引数で指定したレプリケーション用擬似デバイスの閉塞状態を解除するオペレーションである。\fIhvrR\fPにはレプリケーション用擬似デバイスのデバイスファイル名を"/dev/"を付けずに指定する。\fIhvrR\fPの指定を省略した場合には、Hitachi Volume Replication Driver for Linuxが認識しているすべてのレプリケーション用擬似デバイスの閉塞状態を解除する。
+.br
+
+本オペレーションはrootで実行すること。
+
+.SH オプション
+.IP "\-r \fIhvrR\fP"
+閉塞状態を解除するレプリケーション用擬似デバイスのデバイスファイル名を"/dev/"を付けずに指定する。
+
+.SH 返り値
+.TP
+0
+成功
+.TP
+1
+失敗
+
+.SH 使用例
+/dev/hvr0001rpの閉塞状態を解除するとき。
+.br
+# hvrdevctl -o unblockade -r hvr0001rp
+
+.SH 関連項目
+.BR hvrdevctl (8)
+
+.SH 著者
+(株)日立製作所
+

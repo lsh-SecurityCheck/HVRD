@@ -1,0 +1,74 @@
+.\"# Copyright (C) 2024, 2025, Hitachi, Ltd. P-9W16-1511
+
+.TH HVRLSPARAM 8 "%%MONTH_YEAR%%" "" "Hitachi Volume Replication Driver for Linuxのマニュアル"
+
+.SH 名前
+hvrlsparam \- パラメータを表示する
+
+.SH 書式
+.B hvrlsparam
+[\-d \fIhvrR\fP [\-p \fIparameter\-name\fP]]
+.br
+.B hvrlsparam
+\-a \-d \fIhvrR\fP [\-p \fIparameter\-name\fP]
+
+.SH 説明
+hvrlsparamは、レプリケーション用擬似デバイスに設定されているパラメータの値を表示するコマンドである。
+.br
+\-aオプションを指定しなかった場合、現在のパラメータの値を表示する。\-aオプションを指定した場合、パラメータの属性(パラメータのデフォルト値、設定可能範囲、設定単位)を表示する。
+.br
+\-dオプションにはパラメータを表示するレプリケーション用擬似デバイスのデバイスファイル名を指定する。-dオプションを指定しなかった場合は、全てのレプリケーション用擬似デバイスのパラメータを表示する。
+.br
+\-pオプションを指定した場合、\fIparameter\-name\fPで指定したパラメータを表示する。
+
+.SH オプション
+.IP \-a
+パラメータの属性を表示する。
+.IP "\-d \fIhvrR\fP"
+レプリケーション用擬似デバイスのデバイスファイル名を"/dev/"を付けずに指定する。
+.IP "\-p \fIparameter\-name\fP"
+表示するパラメータのパラメータ名を指定する。
+
+.SH 返り値
+.TP
+0
+成功
+.TP
+1
+失敗
+
+.SH 使用例
+ボリュームvol0001aの現在のパラメータ値を表示する時。
+.br
+# hvrlsparam \-d vol0001a
+.br
+vol0001a/vol_rd_timeout:40.0
+.br
+vol0001a/vol_wr_timeout:40.0
+.br
+vol0001a/vol_rd_rcount:2
+.br
+vol0001a/vol_wr_rcount:2
+
+ボリュームvol0001aのパラメータの属性を表示する時。
+.br
+# hvrlsparam \-d vol0001a \-a
+.br
+parameter      default range         step
+.br
+vol_rd_rcount  2       2 \- 30        1
+.br
+vol_rd_timeout 30.0    30.0 \- 1200.0 0.1
+.br
+vol_wr_rcount  2       2 \- 30        1
+.br
+vol_wr_timeout 30.0    30.0 \- 1200.0 0.1
+
+第2列目のdefaultはデフォルト値を示しています。第3列目のrangeは設定可能範囲を示しています。第4列目のstepは設定単位を示しています。
+
+.SH 関連項目
+.BR hvrsetparam (8)
+
+.SH 著者
+(株)日立製作所
+

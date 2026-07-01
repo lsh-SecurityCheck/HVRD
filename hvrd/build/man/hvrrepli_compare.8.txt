@@ -1,0 +1,80 @@
+.\"# Copyright (C) 2024, 2025, Hitachi, Ltd. P-9W16-1511
+
+.TH HVRREPLI_COMPARE 8 "%%MONTH_YEAR%%" "" "Hitachi Volume Replication Driver for Linuxのマニュアル"
+
+.SH 名前
+hvrrepli \-o compare \- レプリケーション用擬似デバイスを構成するボリュームの内容を比較
+
+.SH 書式
+.B hvrrepli
+\-o {compare | cmp} \-r \fIhvrR\fP [\-s] [\-a] [\-v]
+
+.SH 説明
+compareオペレーションは、レプリケーション用擬似デバイスを構成するボリュームの内容を比較するオペレーションである。\-rオプションにはボリュームの内容を比較するレプリケーション用擬似デバイスのデバイスファイル名を指定する。
+.br
+同じレプリケーション用擬似デバイスに対して、本オペレーションを複数同時に実行することはできない。
+
+\-aオプションを指定して本オペレーションを実行した場合、ボリュームの内容を全て比較する。\-aオプションを指定せずに本オペレーションを実行した場合、レプリケーション用擬似デバイスを構成するボリュームの内容に差異を検出した時点で、比較を終了する。
+.br
+\-vオプションを指定して本オペレーションを実行した場合、比較の進捗を表示する。
+
+本オペレーション実行中は、他のレプリケーション用擬似デバイスに対してhvrrepliコマンドによるレプリケーションに関する操作を実行することができる。
+.br
+本オペレーション実行時、HVRクラスタの状態はReadyでなければならない。
+.br
+本オペレーション実行時、レプリケーション用擬似デバイスはオンライン状態でなければならない。
+.br
+本オペレーション実行時、レプリケーション用擬似デバイスは同期状態(sync)でなければならない。
+.br
+本オペレーションはrootで実行すること。
+
+
+.SH オプション
+.IP "\-r \fIhvrR\fP"
+ボリュームの内容を比較するレプリケーション用擬似デバイスのデバイスファイル名を"/dev/"を付けずに指定する。
+.IP "\-s"
+ボリュームの内容に差異を検出した場合、online\-secondary側を同期が取れていない状態に変更する。
+.IP "\-a"
+ボリュームの内容を全て比較する。
+.IP "\-v"
+比較の進捗を表示する。
+
+.SH 返り値
+.TP
+0
+成功(内容一致)
+.TP
+1
+失敗
+.TP
+2
+成功(内容不一致)
+
+.SH 使用例
+レプリケーション用擬似デバイス/dev/hvr0001rpを構成するボリュームの内容を比較するとき。
+.br
+# hvrrepli \-o compare \-r hvr0001rp
+KALVxxxx\-I hvrrepli: The contents of volumes that belongs to specified replication pseudo device match.
+
+レプリケーション用擬似デバイス/dev/hvr0002rpを進捗を表示しながら比較を行う時。
+.br
+# hvrrepli \-o compare \-r hvr0002rp \-a \-v
+.br
+2024/10/08 15:15:30 compare start(vol0001a : vol0002a)
+.br
+time       progress                    throughput
+.br
++1:25:20   100%(102400MB/102400MB)     20.0MB/sec
+.br
+difference : 1%(3MB/102400MB)
+.br
+2024/10/08 16:40:50 compare complete
+.br
+KALVxxxx\-W hvrrepli: The contents of volumes that belongs to specified replication pseudo device do not match.
+
+.SH 関連項目
+.BR hvrrepli (8)
+
+.SH 著者
+(株)日立製作所
+

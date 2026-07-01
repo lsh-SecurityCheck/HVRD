@@ -1,0 +1,54 @@
+.\"# Copyright (C) 2024, 2025, Hitachi, Ltd. P-9W16-1511
+
+.TH HVRCLUSTER_ACTIVATE 8 "%%MONTH_YEAR%%" "" "Hitachi Volume Replication Driver for Linuxのマニュアル"
+
+.SH 名前
+hvrcluster \-o activate \- HVRクラスタを活性化する
+
+.SH 書式
+.B hvrcluster
+\-o activate
+
+.SH 説明
+activateオペレーションは、HVRクラスタを活性化するオペレーションである。
+.br
+本オペレーションはホスト設定定義ファイルの内容をもとにHVRクラスタを活性化する。HVRクラスタを活性化するには、HVRクラスタを構成する２つのホストで本オペレーションを実行する必要がある。
+.br
+ホスト設定定義ファイルはHVRクラスタを構成する２つのホストに同じ内容で定義されたファイルを格納すること。
+.br
+HVRクラスタを構成するすべてのホストへの接続が成功するか、cluster_activate_timeoutパラメータに指定された時間まで完了を待つ。
+
+環境構築後の定常運用時のHVRクラスタの活性化はHVRDのサービス起動時に自動的に行うように設定するため、通常は本オペレーションを実行する必要性はない。本オペレーションは環境構築時や障害時に要因に応じて実行が必要になることがある。
+.br
+本オペレーションを実行するホストには、ホスト設定定義ファイルが存在しなければならない。
+.br
+本オペレーションはrootで実行すること。
+
+.SH オプション
+無し
+
+.SH 返り値
+.TP
+0
+成功(HVRクラスタ成立)
+.TP
+1
+成功(HVRクラスタ一部成立)
+.TP
+2
+失敗(HVRクラスタ不成立)
+
+.SH 使用例
+HVRクラスタを活性化するとき
+.br
+# hvrcluster \-o activate
+
+.SH ファイル
+/etc/hvrhosts.conf
+
+.SH 関連項目
+.BR hvrcluster (8)
+
+.SH 著者
+(株)日立製作所
+

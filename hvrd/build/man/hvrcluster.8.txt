@@ -1,0 +1,54 @@
+.\"# Copyright (C) 2024, 2025, Hitachi, Ltd. P-9W16-1511
+
+.TH HVRCLUSTER 8 "%%MONTH_YEAR%%" "" "Hitachi Volume Replication Driver for Linuxのマニュアル"
+
+.SH 名前
+hvrcluster \- HVRクラスタに関する操作や情報表示を行う
+
+.SH 書式
+.B hvrcluster
+\-o {activate | deactivate | list | ls | status} [\fIArgument\fP ...]
+
+.SH 説明
+hvrclusterは、HVRクラスタに関する操作や情報表示を行うコマンドである。\-oで指定したオペレーションにより機能が異なる。
+
+list, ls, status以外のオペレーションはrootで実行すること。
+
+
+.SH オプション
+\-o オペレーション
+.RS
+.TP 10
+activate
+HVRクラスタを活性化する。
+.TP
+deactivate
+HVRクラスタを非活性化する。
+.TP
+list, ls
+HVRクラスタを構成するホストの定義情報を表示する。
+.TP
+status
+HVRクラスタと各ホストの状態を表示する。
+.RE
+
+.TP
+\fIArgument\fP
+指定したオペレーションにより異なる。各オペレーションの説明を参照。
+
+.SH 返り値
+.TP
+1
+書式不正
+.TP
+その他の返り値は、指定したオペレーションにより異なる。各オペレーションの説明を参照。
+
+.SH 関連項目
+.BR hvrcluster_activate (8),
+.BR hvrcluster_deactivate (8),
+.BR hvrcluster_list (8),
+.BR hvrcluster_status (8)
+
+.SH 著者
+(株)日立製作所
+

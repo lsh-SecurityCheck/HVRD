@@ -1,0 +1,21 @@
+# Copyright (C) 2025, Hitachi, Ltd. P-9W16-1511
+
+#
+# error definition file for Hitachi Volume Replication Driver
+#
+
+[error]
+error_id=KALV0002
+message="Failed to load hvrdl module."
+class=SW
+level=EMG
+action="Contact the maintenance member."
+data_format=0, 7, "STATUS CODE", HEX
+
+[error]
+error_id=KALV0004
+message="Failed to unload hvrdl module."
+class=SW
+level=EMG
+action="Contact the maintenance member."
+data_format=0, 7, "STATUS CODE", HEX
